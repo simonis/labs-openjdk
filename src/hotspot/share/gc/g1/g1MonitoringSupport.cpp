@@ -30,6 +30,10 @@
 #include "memory/metaspaceCounters.hpp"
 #include "runtime/mutexLocker.hpp"
 #include "services/memoryPool.hpp"
+#ifdef SVM
+#include "gc/g1/g1Metaspace.hpp"
+#include "svmGlobalData.hpp"
+#endif // SVM
 
 
 namespace svm_gc {
@@ -92,14 +96,12 @@ public:
 
 G1MonitoringSupport::G1MonitoringSupport(G1CollectedHeap* g1h) :
   _g1h(g1h),
-#ifndef SVM
   _young_gc_memory_manager("G1 Young Generation"),
   _full_gc_memory_manager("G1 Old Generation"),
   _conc_gc_memory_manager("G1 Concurrent GC"),
   _eden_space_pool(nullptr),
   _survivor_space_pool(nullptr),
   _old_gen_pool(nullptr),
-#endif // !SVM
   _young_collection_counters(nullptr),
   _full_collection_counters(nullptr),
   _conc_collection_counters(nullptr),
@@ -119,7 +121,7 @@ G1MonitoringSupport::G1MonitoringSupport(G1CollectedHeap* g1h) :
   _eden_space_used(0),
   _survivor_space_committed(0),
   _survivor_space_used(0),
-  _old_gen_used(0) {
+  _old_gen_used(0) SVM_ONLY(COMMA _image_heap_and_metaspace_used(0)) {
 
   recalculate_sizes();
 
@@ -194,18 +196,16 @@ G1MonitoringSupport::G1MonitoringSupport(G1CollectedHeap* g1h) :
 }
 
 G1MonitoringSupport::~G1MonitoringSupport() {
-#ifndef SVM
   delete _eden_space_pool;
   delete _survivor_space_pool;
   delete _old_gen_pool;
-#endif // !SVM
 }
 
 void G1MonitoringSupport::initialize_serviceability() {
-#ifndef SVM
   _eden_space_pool = new G1EdenPool(_g1h, _eden_space_committed);
   _survivor_space_pool = new G1SurvivorPool(_g1h, _survivor_space_committed);
-  _old_gen_pool = new G1OldGenPool(_g1h, _old_gen_committed, _g1h->max_capacity());
+  _old_gen_pool = new G1OldGenPool(_g1h, _old_gen_committed SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()),
+                                   _g1h->max_capacity() SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()));
 
   _full_gc_memory_manager.add_pool(_eden_space_pool);
   _full_gc_memory_manager.add_pool(_survivor_space_pool);
@@ -216,13 +216,14 @@ void G1MonitoringSupport::initialize_serviceability() {
   _young_gc_memory_manager.add_pool(_eden_space_pool);
   _young_gc_memory_manager.add_pool(_survivor_space_pool);
   _young_gc_memory_manager.add_pool(_old_gen_pool, false /* always_affected_by_gc */);
-#endif // !SVM
 }
 
-#ifndef SVM
 MemoryUsage G1MonitoringSupport::memory_usage() {
   MutexLocker x(MonitoringSupport_lock, Mutex::_no_safepoint_check_flag);
-  return MemoryUsage(InitialHeapSize, _overall_used, _overall_committed, _g1h->max_capacity());
+  return MemoryUsage(InitialHeapSize SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()),
+                     _overall_used SVM_ONLY(- _image_heap_and_metaspace_used),
+                     _overall_committed SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()),
+                     _g1h->max_capacity() SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()));
 }
 
 GrowableArray<GCMemoryManager*> G1MonitoringSupport::memory_managers() {
@@ -240,7 +241,6 @@ GrowableArray<MemoryPool*> G1MonitoringSupport::memory_pools() {
   memory_pools.append(_old_gen_pool);
   return memory_pools;
 }
-#endif // !SVM
 
 void G1MonitoringSupport::recalculate_sizes() {
   assert_heap_locked_or_at_safepoint(true);
@@ -252,6 +252,9 @@ void G1MonitoringSupport::recalculate_sizes() {
   // NOTE (chaeubl): GR-79805 tracks consistent image heap and metaspace accounting in heap sizing
   // and telemetry. These totals still include both, unlike the exported Runtime memory functions.
   _overall_used = _g1h->used_unlocked();
+#ifdef SVM
+  _image_heap_and_metaspace_used = MIN2(_overall_used, SVMGlobalData::_image_heap_used + G1Metaspace::used());
+#endif // SVM
   _eden_space_used = _g1h->eden_regions_used_bytes();
   _survivor_space_used = _g1h->survivor_regions_used_bytes();
 
@@ -338,7 +341,6 @@ void G1MonitoringSupport::update_eden_size() {
   }
 }
 
-#ifndef SVM
 MemoryUsage G1MonitoringSupport::eden_space_memory_usage(size_t initial_size, size_t max_size) {
   MutexLocker x(MonitoringSupport_lock, Mutex::_no_safepoint_check_flag);
 
@@ -361,41 +363,35 @@ MemoryUsage G1MonitoringSupport::old_gen_memory_usage(size_t initial_size, size_
   MutexLocker x(MonitoringSupport_lock, Mutex::_no_safepoint_check_flag);
 
   return MemoryUsage(initial_size,
-                     _old_gen_used,
-                     _old_gen_committed,
+                     _old_gen_used SVM_ONLY(- MIN2(_old_gen_used, _image_heap_and_metaspace_used)),
+                     _old_gen_committed SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()),
                      max_size);
 }
-#endif // !SVM
 
 G1MonitoringScope::G1MonitoringScope(G1MonitoringSupport* monitoring_support,
                                      CollectorCounters* collection_counters,
-                                     NOT_SVM(GCMemoryManager* gc_memory_manager COMMA)
+                                     GCMemoryManager* gc_memory_manager,
                                      const char* end_message,
                                      bool all_memory_pools_affected) :
-  _monitoring_support(monitoring_support)
-  , _tcs(collection_counters)
-#ifndef SVM
-  , _tms(gc_memory_manager,
+  _monitoring_support(monitoring_support),
+  _tcs(collection_counters),
+  _tms(gc_memory_manager,
        G1CollectedHeap::heap()->gc_cause(),
        end_message,
-       all_memory_pools_affected)
-#endif // !SVM
-{
+       all_memory_pools_affected) {
 }
 
 G1MonitoringScope::~G1MonitoringScope() {
   _monitoring_support->update_sizes();
-#ifndef SVM
   // Needs to be called after updating pool sizes.
   MemoryService::track_memory_usage();
-#endif // !SVM
 }
 
 G1YoungGCMonitoringScope::G1YoungGCMonitoringScope(G1MonitoringSupport* monitoring_support,
                                                    bool all_memory_pools_affected) :
   G1MonitoringScope(monitoring_support,
                     monitoring_support->_young_collection_counters,
-                    NOT_SVM(&monitoring_support->_young_gc_memory_manager COMMA)
+                    &monitoring_support->_young_gc_memory_manager,
                     "end of minor GC",
                     all_memory_pools_affected) {
 }
@@ -403,14 +399,14 @@ G1YoungGCMonitoringScope::G1YoungGCMonitoringScope(G1MonitoringSupport* monitori
 G1FullGCMonitoringScope::G1FullGCMonitoringScope(G1MonitoringSupport* monitoring_support) :
   G1MonitoringScope(monitoring_support,
                     monitoring_support->_full_collection_counters,
-                    NOT_SVM(&monitoring_support->_full_gc_memory_manager COMMA)
+                    &monitoring_support->_full_gc_memory_manager,
                     "end of major GC") {
 }
 
 G1ConcGCMonitoringScope::G1ConcGCMonitoringScope(G1MonitoringSupport* monitoring_support) :
   G1MonitoringScope(monitoring_support,
                     monitoring_support->_conc_collection_counters,
-                    NOT_SVM(&monitoring_support->_conc_gc_memory_manager COMMA)
+                    &monitoring_support->_conc_gc_memory_manager,
                     "end of concurrent GC pause") {
 }
 

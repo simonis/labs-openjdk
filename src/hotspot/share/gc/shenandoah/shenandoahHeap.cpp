@@ -605,10 +605,8 @@ ShenandoahHeap::ShenandoahHeap(ShenandoahCollectorPolicy* policy) :
   _phase_timings(nullptr),
   _monitoring_support(nullptr),
   _memory_pool(nullptr),
-#ifndef SVM
   _stw_memory_manager("Shenandoah Pauses"),
   _cycle_memory_manager("Shenandoah Cycles"),
-#endif // !SVM
   _gc_timer(new ConcurrentGCTimer()),
   _log_min_obj_alignment_in_bytes(LogMinObjAlignmentInBytes),
   _marking_context(nullptr),
@@ -3109,14 +3107,11 @@ bool ShenandoahHeap::should_inject_alloc_failure() {
 }
 
 void ShenandoahHeap::initialize_serviceability() {
-#ifndef SVM
   _memory_pool = new ShenandoahMemoryPool(this);
   _cycle_memory_manager.add_pool(_memory_pool);
   _stw_memory_manager.add_pool(_memory_pool);
-#endif // !SVM
 }
 
-#ifndef SVM
 GrowableArray<GCMemoryManager*> ShenandoahHeap::memory_managers() {
   GrowableArray<GCMemoryManager*> memory_managers(2);
   memory_managers.append(&_cycle_memory_manager);
@@ -3131,9 +3126,10 @@ GrowableArray<MemoryPool*> ShenandoahHeap::memory_pools() {
 }
 
 MemoryUsage ShenandoahHeap::memory_usage() {
-  return MemoryUsage(_initial_size, used(), committed(), max_capacity());
+  return MemoryUsage(_initial_size SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()), used(),
+                     committed() SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()),
+                     max_capacity() SVM_ONLY(- SVMGlobalData::image_heap_and_metaspace_size()));
 }
-#endif // !SVM
 
 ShenandoahRegionIterator::ShenandoahRegionIterator() :
   _heap(ShenandoahHeap::heap()),

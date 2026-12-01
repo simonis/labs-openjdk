@@ -117,10 +117,8 @@ private:
 public:
   // ---------- Serviceability
   //
-#ifndef SVM
   void initialize_serviceability() override;
   GrowableArray<MemoryPool*> memory_pools() override;
-#endif // !SVM
 
   ShenandoahRegulatorThread* regulator_thread() const { return _regulator_thread;  }
 

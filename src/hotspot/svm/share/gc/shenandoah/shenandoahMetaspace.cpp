@@ -62,6 +62,10 @@ void ShenandoahMetaspace::update_used_at_last_gc() {
   _used_at_last_gc = _used;
 }
 
+size_t ShenandoahMetaspace::committed_bytes() const {
+  return (size_t)_committed_regions * ShenandoahHeapRegion::region_size_bytes();
+}
+
 oop ShenandoahMetaspace::allocate_instance(InstanceKlass* klass) {
   assert(klass != nullptr && klass->is_instance_klass(), "must be");
   return allocate(klass, klass->size_helper(), -1, ObjectAllocation);

@@ -132,7 +132,6 @@ class G1MonitoringSupport : public CHeapObj<mtGC> {
 
   G1CollectedHeap* _g1h;
 
-#ifndef SVM
   // java.lang.management MemoryManager and MemoryPool support
   GCMemoryManager _young_gc_memory_manager;
   GCMemoryManager _full_gc_memory_manager;
@@ -141,7 +140,6 @@ class G1MonitoringSupport : public CHeapObj<mtGC> {
   MemoryPool* _eden_space_pool;
   MemoryPool* _survivor_space_pool;
   MemoryPool* _old_gen_pool;
-#endif // !SVM
 
   // jstat performance counters
   //  young stop-the-world collections (including mixed)
@@ -183,6 +181,11 @@ class G1MonitoringSupport : public CHeapObj<mtGC> {
   size_t _survivor_space_used;
 
   size_t _old_gen_used;
+#ifdef SVM
+  // The used bytes of the image heap and the metaspace, which are part of the old generation but
+  // not of the Java heap, see SVMGlobalData::image_heap_and_metaspace_size().
+  size_t _image_heap_and_metaspace_used;
+#endif // SVM
 
   // Recalculate all the sizes.
   void recalculate_sizes();
@@ -193,11 +196,9 @@ public:
 
   void initialize_serviceability();
 
-#ifndef SVM
   MemoryUsage memory_usage();
   GrowableArray<GCMemoryManager*> memory_managers();
   GrowableArray<MemoryPool*> memory_pools();
-#endif // !SVM
 
   // Recalculate all the sizes from scratch and update all the jstat
   // counters accordingly.
@@ -219,27 +220,23 @@ public:
   size_t old_gen_committed()          { return _old_gen_committed; }
   size_t old_gen_used()               { return _old_gen_used; }
 
-#ifndef SVM
   // Monitoring support for MemoryPools. Values in the returned MemoryUsage are
   // guaranteed to be consistent with each other.
   MemoryUsage eden_space_memory_usage(size_t initial_size, size_t max_size);
   MemoryUsage survivor_space_memory_usage(size_t initial_size, size_t max_size);
 
   MemoryUsage old_gen_memory_usage(size_t initial_size, size_t max_size);
-#endif // !SVM
 };
 
 // Scope object for java.lang.management support.
 class G1MonitoringScope : public StackObj {
   G1MonitoringSupport* _monitoring_support;
   TraceCollectorStats _tcs;
-#ifndef SVM
   TraceMemoryManagerStats _tms;
-#endif // !SVM
 protected:
   G1MonitoringScope(G1MonitoringSupport* monitoring_support,
                     CollectorCounters* collection_counters,
-                    NOT_SVM(GCMemoryManager* gc_memory_manager COMMA)
+                    GCMemoryManager* gc_memory_manager,
                     const char* end_message,
                     bool all_memory_pools_affected = true);
   ~G1MonitoringScope();

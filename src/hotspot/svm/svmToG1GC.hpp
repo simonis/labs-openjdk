@@ -171,6 +171,23 @@ extern "C" {
   EXPORT_FOR_SVM jlong svm_g1gc_get_max_memory();
 
   EXPORT_FOR_SVM size_t svm_g1gc_get_used_memory_after_last_gc();
+
+  EXPORT_FOR_SVM void svm_g1gc_get_heap_memory_usage(MemoryPoolUsage *result);
+
+  EXPORT_FOR_SVM jlong svm_g1gc_get_collection_count(int manager_index);
+
+  EXPORT_FOR_SVM jlong svm_g1gc_get_collection_time(int manager_index);
+
+  EXPORT_FOR_SVM void svm_g1gc_get_memory_pool_usage(int pool_index, MemoryPoolUsage *result);
+
+  EXPORT_FOR_SVM void svm_g1gc_get_memory_pool_peak_usage(int pool_index, MemoryPoolUsage *result);
+
+  EXPORT_FOR_SVM void svm_g1gc_get_memory_pool_collection_usage(int pool_index, MemoryPoolUsage *result);
+
+  EXPORT_FOR_SVM void svm_g1gc_reset_memory_pool_peak_usage(int pool_index);
+
+  EXPORT_FOR_SVM void svm_g1gc_get_last_gc_stat(int manager_index, LastGCStatistics *result,
+      MemoryPoolUsage *usage_before_gc, MemoryPoolUsage *usage_after_gc, int pool_count);
 }
 
 

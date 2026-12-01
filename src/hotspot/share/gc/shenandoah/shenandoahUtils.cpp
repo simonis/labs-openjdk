@@ -55,7 +55,6 @@ ShenandoahGCSession::ShenandoahGCSession(GCCause::Cause cause, ShenandoahGenerat
   _tracer->report_gc_start(cause, _timer->gc_start());
   _heap->trace_heap_before_gc(_tracer);
 
-#ifndef SVM
   _trace_cycle.initialize(_heap->cycle_memory_manager(), cause,
           "end of GC cycle",
           /* allMemoryPoolsAffected */    true,
@@ -67,7 +66,6 @@ ShenandoahGCSession::ShenandoahGCSession(GCCause::Cause cause, ShenandoahGenerat
           /* recordGCEndTime = */         true,
           /* countCollection = */         true
   );
-#endif // !SVM
 }
 
 ShenandoahGCSession::~ShenandoahGCSession() {
@@ -81,7 +79,6 @@ ShenandoahGCSession::~ShenandoahGCSession() {
 
 ShenandoahGCPauseMark::ShenandoahGCPauseMark(uint gc_id, const char* notification_message, SvcGCMarker::reason_type type) :
   _heap(ShenandoahHeap::heap()), _gc_id_mark(gc_id), _svc_gc_mark(type), _is_gc_active_mark() {
-#ifndef SVM
   _trace_pause.initialize(_heap->stw_memory_manager(), _heap->gc_cause(),
           notification_message,
           /* allMemoryPoolsAffected */    true,
@@ -93,7 +90,6 @@ ShenandoahGCPauseMark::ShenandoahGCPauseMark(uint gc_id, const char* notificatio
           /* recordGCEndTime = */         true,
           /* countCollection = */         true
   );
-#endif // !SVM
 }
 
 ShenandoahPausePhase::ShenandoahPausePhase(const char* title, ShenandoahPhaseTimings::Phase phase, bool log_heap_usage) :

@@ -63,6 +63,10 @@ void G1Metaspace::update_used_at_last_gc() {
   _used_at_last_gc = _used;
 }
 
+size_t G1Metaspace::committed_bytes() const {
+  return (size_t)_committed_regions * G1HeapRegion::GrainBytes;
+}
+
 size_t G1Metaspace::waste() {
   return SVMGlobalData::_metaspace_size - _used;
 }

@@ -414,11 +414,9 @@ protected:
   // Return the SoftRefPolicy for the heap;
   SoftRefPolicy* soft_ref_policy() { return &_soft_ref_policy; }
 
-#ifndef SVM
   virtual MemoryUsage memory_usage();
   virtual GrowableArray<GCMemoryManager*> memory_managers() = 0;
   virtual GrowableArray<MemoryPool*> memory_pools() = 0;
-#endif // !SVM
 
   // Iterate over all objects, calling "cl.do_object" on each.
   virtual void object_iterate(ObjectClosure* cl) = 0;

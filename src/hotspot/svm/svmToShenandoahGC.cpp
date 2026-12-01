@@ -54,6 +54,9 @@
 #include "runtime/threads.hpp"
 #include "runtime/vmOperations.hpp"
 #include "runtime/vmThread.hpp"
+#include "services/memoryManager.hpp"
+#include "services/memoryPool.hpp"
+#include "services/memoryService.hpp"
 #include "utilities/defaultStream.hpp"
 #include "utilities/vmError.hpp"
 
@@ -983,8 +986,8 @@ EXPORT_FOR_SVM jlong svm_gc_get_free_memory() {
   size_t n;
   {
      MutexLocker x(Heap_lock);
-     // The metaspace regions are part of the capacity, but not of the used memory.
-     n = ch->capacity() - ch->used() - SVMGlobalData::_image_heap_waste - SVMGlobalData::_metaspace_size;
+     // The image heap and metaspace regions are part of the capacity, but not of the used memory.
+     n = ch->capacity() - ch->used() - SVMGlobalData::image_heap_and_metaspace_size();
   }
   return convert_size_t_to_jlong(n);
 }
@@ -1013,6 +1016,89 @@ EXPORT_FOR_SVM size_t svm_gc_get_used_memory_after_last_gc() {
   size_t n = Universe::heap()->used_at_last_gc();
   assert(n >= SVMGlobalData::_image_heap_used, "must be");
   return convert_size_t_to_jlong(n - SVMGlobalData::_image_heap_used);
+}
+
+static GCMemoryManager* get_gc_memory_manager(int manager_index) {
+  assert(0 <= manager_index && manager_index < MemoryService::num_memory_managers(), "invalid memory manager index %d", manager_index);
+  MemoryManager* manager = MemoryService::get_memory_manager(manager_index);
+  assert(manager->is_gc_memory_manager(), "must be a GC memory manager");
+  return (GCMemoryManager*)manager;
+}
+
+static MemoryPool* get_memory_pool(int pool_index) {
+  assert(0 <= pool_index && pool_index < MemoryService::num_memory_pools(), "invalid memory pool index %d", pool_index);
+  return MemoryService::get_memory_pool(pool_index);
+}
+
+static void fill_memory_usage(MemoryUsage usage, MemoryPoolUsage *result) {
+  result->init = usage.init_size_as_jlong();
+  result->used = usage.used_as_jlong();
+  result->committed = usage.committed_as_jlong();
+  result->max = usage.max_size_as_jlong();
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM void svm_gc_get_heap_memory_usage(MemoryPoolUsage *result) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  fill_memory_usage(Universe::heap()->memory_usage(), result);
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM jlong svm_gc_get_collection_count(int manager_index) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  return (jlong)get_gc_memory_manager(manager_index)->gc_count();
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM jlong svm_gc_get_collection_time(int manager_index) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  return get_gc_memory_manager(manager_index)->gc_time_ms();
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM void svm_gc_get_memory_pool_usage(int pool_index, MemoryPoolUsage *result) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  fill_memory_usage(get_memory_pool(pool_index)->get_memory_usage(), result);
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM void svm_gc_get_memory_pool_peak_usage(int pool_index, MemoryPoolUsage *result) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  fill_memory_usage(get_memory_pool(pool_index)->get_peak_memory_usage(), result);
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM void svm_gc_get_memory_pool_collection_usage(int pool_index, MemoryPoolUsage *result) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  fill_memory_usage(get_memory_pool(pool_index)->get_last_collection_usage(), result);
+}
+
+// NO_TRANSITION - May be called by any Java thread.
+EXPORT_FOR_SVM void svm_gc_reset_memory_pool_peak_usage(int pool_index) {
+  assert(IsolateThread::current()->has_status_java(), "unexpected thread state");
+  get_memory_pool(pool_index)->reset_peak_memory_usage();
+}
+
+// TO_VM - May be called by any Java thread. Briefly blocks on a GC-internal lock that is never held across a safepoint.
+EXPORT_FOR_SVM void svm_gc_get_last_gc_stat(int manager_index, LastGCStatistics *result,
+                                            MemoryPoolUsage *usage_before_gc, MemoryPoolUsage *usage_after_gc, int pool_count) {
+  assert(IsolateThread::current()->has_status_vm(), "unexpected thread state");
+  int num_pools = MemoryService::num_memory_pools();
+  guarantee(pool_count == num_pools, "expected %d memory pools but got %d", num_pools, pool_count);
+
+  GCMemoryManager* manager = get_gc_memory_manager(manager_index);
+  GCStatInfo stat(num_pools);
+  result->index = (jlong)manager->get_last_gc_stat(&stat);
+  if (result->index == 0) {
+    return;
+  }
+  result->start_time = stat.start_time();
+  result->end_time = stat.end_time();
+  result->gc_threads = manager->num_gc_threads();
+  for (int i = 0; i < num_pools; i++) {
+    fill_memory_usage(stat.before_gc_usage_for_pool(i), &usage_before_gc[i]);
+    fill_memory_usage(stat.after_gc_usage_for_pool(i), &usage_after_gc[i]);
+  }
 }
 
 } // extern C

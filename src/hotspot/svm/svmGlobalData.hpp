@@ -313,6 +313,10 @@ struct SVMGlobalData {
   static size_t _image_heap_size;
   static size_t _image_heap_used;
   static size_t _image_heap_waste;
+
+  // The image heap and metaspace regions at the start of the heap are part of the GC's heap
+  // (e.g., of its capacity and of the heap sizes), but they are not part of the Java heap.
+  static size_t image_heap_and_metaspace_size() { return _image_heap_size + _metaspace_size; }
   static char* _image_build_hosted_args;
   static char* _image_build_runtime_args;
 

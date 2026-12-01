@@ -120,7 +120,6 @@ void ShenandoahGenerationalHeap::initialize_heuristics() {
   _old_generation->initialize_heuristics(mode());
 }
 
-#ifndef SVM
 void ShenandoahGenerationalHeap::initialize_serviceability() {
   assert(mode()->is_generational(), "Only for the generational mode");
   _young_gen_memory_pool = new ShenandoahYoungGenMemoryPool(this);
@@ -138,7 +137,6 @@ GrowableArray<MemoryPool*> ShenandoahGenerationalHeap::memory_pools() {
   memory_pools.append(_old_gen_memory_pool);
   return memory_pools;
 }
-#endif // !SVM
 
 void ShenandoahGenerationalHeap::initialize_controller() {
   auto control_thread = new ShenandoahGenerationalControlThread();

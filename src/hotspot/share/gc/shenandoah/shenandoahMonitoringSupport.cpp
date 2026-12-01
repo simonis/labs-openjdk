@@ -96,7 +96,7 @@ CollectorCounters* ShenandoahMonitoringSupport::partial_collection_counters() {
 }
 
 void ShenandoahMonitoringSupport::update_counters() {
-  NOT_SVM(MemoryService::track_memory_usage();)
+  MemoryService::track_memory_usage();
 
   if (UsePerfData) {
     ShenandoahHeap* heap = ShenandoahHeap::heap();

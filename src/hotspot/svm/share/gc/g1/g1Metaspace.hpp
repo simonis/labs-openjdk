@@ -102,6 +102,8 @@ class G1Metaspace : public SVMMetaspace {
   static oop allocate_array(Klass* klass, int length, AllocationKind allocation_kind);
 
   bool is_in_allocated_memory(const void* address) const override;
+  size_t used_bytes() const override { return _used; }
+  size_t committed_bytes() const override;
 
   static size_t used() { return _used; }
   static size_t used_at_last_gc() { return _used_at_last_gc; }

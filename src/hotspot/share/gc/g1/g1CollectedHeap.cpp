@@ -3440,7 +3440,6 @@ void G1CollectedHeap::initialize_serviceability() {
   _monitoring_support->initialize_serviceability();
 }
 
-#ifndef SVM
 MemoryUsage G1CollectedHeap::memory_usage() {
   return _monitoring_support->memory_usage();
 }
@@ -3452,7 +3451,6 @@ GrowableArray<GCMemoryManager*> G1CollectedHeap::memory_managers() {
 GrowableArray<MemoryPool*> G1CollectedHeap::memory_pools() {
   return _monitoring_support->memory_pools();
 }
-#endif // !SVM
 
 void G1CollectedHeap::fill_with_dummy_object(HeapWord* start, HeapWord* end, bool zap) {
   G1HeapRegion* region = heap_region_containing(start);

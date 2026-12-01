@@ -1221,8 +1221,12 @@ bool universe_post_init() {
 
 #ifndef SVM
   MemoryService::add_metaspace_memory_pools();
+#else
+  MemoryService::add_svm_memory_pools();
+#endif // !SVM
 
   MemoryService::set_universe_heap(Universe::heap());
+#ifndef SVM
 #if INCLUDE_CDS
   MetaspaceShared::post_initialize(CHECK_false);
 #endif

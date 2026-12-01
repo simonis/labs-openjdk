@@ -75,7 +75,6 @@ void elapsedTimer::stop() {
   }
 }
 
-#ifndef SVM
 double elapsedTimer::seconds() const {
  return TimeHelper::counter_to_seconds(_counter);
 }
@@ -84,6 +83,7 @@ jlong elapsedTimer::milliseconds() const {
   return (jlong)TimeHelper::counter_to_millis(_counter);
 }
 
+#ifndef SVM
 jlong elapsedTimer::active_ticks() const {
   if (!_active) {
     return ticks();

@@ -56,6 +56,10 @@ class SVMMetaspace {
 
   virtual bool is_in_allocated_memory(const void* address) const = 0;
   virtual void update_used_at_last_gc() = 0;
+
+  // The bytes of the allocated objects and of the committed regions.
+  virtual size_t used_bytes() const = 0;
+  virtual size_t committed_bytes() const = 0;
 };
 
 

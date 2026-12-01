@@ -47,6 +47,22 @@ struct MetaspaceStatistics {
   size_t object_size;
 };
 
+// java.lang.management.MemoryUsage of a memory pool (-1 for undefined values)
+struct MemoryPoolUsage {
+  int64_t init;
+  int64_t used;
+  int64_t committed;
+  int64_t max;
+};
+
+// statistics of the last GC of a memory manager (index 0 if there was no GC yet)
+struct LastGCStatistics {
+  int64_t index;
+  int64_t start_time; // os::javaTimeNanos()
+  int64_t end_time;   // os::javaTimeNanos()
+  int gc_threads;
+};
+
 // data structures for frames that are currently on the stack
 struct StackFrame {
   unsigned char *stack_pointer;

@@ -980,11 +980,9 @@ public:
   inline bool is_collection_set_candidate(const G1HeapRegion* r) const;
 
   void initialize_serviceability() override;
-#ifndef SVM
   MemoryUsage memory_usage() override;
   GrowableArray<GCMemoryManager*> memory_managers() override;
   GrowableArray<MemoryPool*> memory_pools() override;
-#endif // !SVM
 
   void fill_with_dummy_object(HeapWord* start, HeapWord* end, bool zap) override;
 

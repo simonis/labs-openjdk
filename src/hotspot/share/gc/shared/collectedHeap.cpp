@@ -438,11 +438,11 @@ MetaWord* CollectedHeap::satisfy_failed_metadata_allocation(ClassLoaderData* loa
     }
   } while (true);  // Until a GC is done
 }
+#endif // !SVM
 
 MemoryUsage CollectedHeap::memory_usage() {
   return MemoryUsage(InitialHeapSize, used(), capacity(), max_capacity());
 }
-#endif // !SVM
 
 void CollectedHeap::set_gc_cause(GCCause::Cause v) {
   if (UsePerfData) {

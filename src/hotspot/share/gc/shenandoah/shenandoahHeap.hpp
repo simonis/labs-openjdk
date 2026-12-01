@@ -587,23 +587,19 @@ public:
 private:
   ShenandoahMonitoringSupport* _monitoring_support;
   MemoryPool*                  _memory_pool;
-#ifndef SVM
   GCMemoryManager              _stw_memory_manager;
   GCMemoryManager              _cycle_memory_manager;
-#endif // !SVM
   ConcurrentGCTimer*           _gc_timer;
   // For exporting to SA
   int                          _log_min_obj_alignment_in_bytes;
 public:
   ShenandoahMonitoringSupport* monitoring_support() const    { return _monitoring_support;    }
-#ifndef SVM
   GCMemoryManager* cycle_memory_manager()                    { return &_cycle_memory_manager; }
   GCMemoryManager* stw_memory_manager()                      { return &_stw_memory_manager;   }
 
   GrowableArray<GCMemoryManager*> memory_managers() override;
   GrowableArray<MemoryPool*> memory_pools() override;
   MemoryUsage memory_usage() override;
-#endif // !SVM
   GCTracer* tracer();
   ConcurrentGCTimer* gc_timer() const;
 

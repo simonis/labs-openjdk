@@ -68,7 +68,7 @@ private:
   GCTimer*  const _timer;
   GCTracer* const _tracer;
 
-  NOT_SVM(TraceMemoryManagerStats _trace_cycle;)
+  TraceMemoryManagerStats _trace_cycle;
 public:
   ShenandoahGCSession(GCCause::Cause cause, ShenandoahGeneration* generation);
   ~ShenandoahGCSession();
@@ -154,7 +154,7 @@ private:
   const GCIdMark                _gc_id_mark;
   const SvcGCMarker             _svc_gc_mark;
   const IsSTWGCActiveMark       _is_gc_active_mark;
-  NOT_SVM(TraceMemoryManagerStats       _trace_pause;)
+  TraceMemoryManagerStats       _trace_pause;
 
 public:
   ShenandoahGCPauseMark(uint gc_id, const char* notification_action, SvcGCMarker::reason_type type);

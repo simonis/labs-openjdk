@@ -97,7 +97,8 @@ struct SVMDynamicHubOffsets {
   int _class_type;
   int _reference_type;
   int _layout_encoding;
-  int _component_hub;
+  int _array_dimensions;
+  int _array_elemental_hub;
   int _reference_map_compressed_offset;
   int _closed_type_world_type_check_start;
   int _closed_type_world_type_check_range;
@@ -334,6 +335,7 @@ struct SVMGlobalData {
   static SVMOopMap* _thread_locals_reference_map;
   static bool _closed_type_world;
   static bool _use_interface_hashing;
+  static bool _use_pext_interface_hashing;
   static int _interface_hashing_max_id;
   static queueVmOperationFunc _collect_for_allocation_op;
   static queueVmOperationFunc _execute_pause_remark_op;

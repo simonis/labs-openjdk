@@ -41,6 +41,9 @@ const char* GCCause::to_string(GCCause::Cause cause) {
     case _jvmti_force_gc:
       return "JvmtiEnv ForceGarbageCollection";
 
+    case _heap_inspection:
+      return "Heap Inspection Initiated GC";
+
     case _heap_dump:
       return "Heap Dump Initiated GC";
 
@@ -79,9 +82,6 @@ const char* GCCause::to_string(GCCause::Cause cause) {
 
     case _g1_periodic_collection:
       return "G1 Periodic Collection";
-
-    case _heap_inspection:
-      return "Heap Inspection Initiated GC";
 
     case _codecache_GC_threshold:
       return "CodeCache GC Threshold";
